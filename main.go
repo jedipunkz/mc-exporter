@@ -28,16 +28,19 @@ type Config struct {
 }
 
 func loadConfig(path string) (*Config, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-
 	cfg := &Config{}
 	cfg.Server.Host = "localhost"
 	cfg.Server.Port = 19132
 	cfg.Exporter.Timeout = 3 * time.Second
+
+	f, err := os.Open(path)
+	if os.IsNotExist(err) {
+		return cfg, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
 
 	if err := yaml.NewDecoder(f).Decode(cfg); err != nil {
 		return nil, err
@@ -170,6 +173,7 @@ func (c *mcCollector) Collect(ch chan<- prometheus.Metric) {
 
 func main() {
 	listenAddr := flag.String("listen-addr", ":9155", "address to listen on")
+	server := flag.String("server", "", "Minecraft Bedrock server address (host:port), overrides config file")
 	flag.Parse()
 
 	cfgPath := "mc-exporter.yaml"
@@ -180,6 +184,19 @@ func main() {
 	cfg, err := loadConfig(cfgPath)
 	if err != nil {
 		log.Fatalf("config: %v", err)
+	}
+
+	if *server != "" {
+		host, portStr, err := net.SplitHostPort(*server)
+		if err != nil {
+			log.Fatalf("invalid --server: %v", err)
+		}
+		port, err := strconv.Atoi(portStr)
+		if err != nil {
+			log.Fatalf("invalid --server port: %v", err)
+		}
+		cfg.Server.Host = host
+		cfg.Server.Port = port
 	}
 
 	reg := prometheus.NewRegistry()

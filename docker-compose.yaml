@@ -2,8 +2,5 @@ services:
   mc-exporter:
     build: .
     restart: unless-stopped
-    ports:
-      - "9155:9155"
-    volumes:
-      - ./mc-exporter.yaml:/mc-exporter.yaml:ro
-    command: ["/mc-exporter", "--listen-addr=:9155", "/mc-exporter.yaml"]
+    network_mode: host
+    command: ["--listen-addr=:9155", "--server=localhost:19132"]
