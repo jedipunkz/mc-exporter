@@ -1,0 +1,6 @@
+server:
+  host: localhost
+  port: 19132
+
+exporter:
+  timeout: 3s
